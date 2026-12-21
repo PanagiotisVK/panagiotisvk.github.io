@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sift</title>
+<style>html,body{margin:0;height:100%;background:#0d0b14;color:#cfc9e0;font:15px -apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center}</style>
+</head>
+<body>
+<p>Opening Sift…</p>
+<script>
+/* Sift moved from panagiotisvk.github.io/Sift to siftmusic.app (December 2026).
+   A browser keeps each site's saved data under its address, so this page, on the old
+   address, hands a visitor's Sift data to the new one, once. It only ever goes to
+   https://siftmusic.app, and the data rides after the # in the address, which browsers
+   never send to any server. Sign-in and Apple Music tokens are not carried. */
+(async function () {
+  var HOME = "https://siftmusic.app/", back = HOME, hash = "";
+  try {
+    var u = new URL(new URLSearchParams(location.search).get("to") || HOME);
+    if (u.origin === "https://siftmusic.app") { back = u.origin + u.pathname + u.search; hash = u.hash.replace(/^#/, ""); }
+  } catch (e) {}
+  var SKIP = /^(sift_amtoken|sift_push_token|sift_errors|sift_lb_cache|sift_dev|sift_lab|sift_moved)$/;
+  var CORE = /^(sonar_profile_v2|sift_cookbook|sift_since|sift_terms|sift_card_theme|sift_pro)$/;
+  function pick(only) {
+    var d = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (/^(sonar_|sift_)/.test(k) && !SKIP.test(k) && (!only || only.test(k))) d[k] = localStorage.getItem(k);
+      }
+    } catch (e) {}
+    return d;
+  }
+  function b64(bytes) {
+    var s = "";
+    for (var j = 0; j < bytes.length; j += 32768) s += String.fromCharCode.apply(null, bytes.subarray(j, j + 32768));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function pack(d) {
+    var json = JSON.stringify(d);
+    if (window.CompressionStream) {
+      var buf = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+      return "gz." + b64(new Uint8Array(buf));
+    }
+    return "js." + b64(new TextEncoder().encode(json));
+  }
+  var tag = "none";
+  try {
+    var all = pick(null);
+    if (Object.keys(all).length) {
+      tag = await pack(all);
+      if (tag.length > 1500000) tag = await pack(pick(CORE));
+      if (tag.length > 1500000) tag = "none";
+    }
+  } catch (e) { tag = "none"; }
+  location.replace(back + "#sift-move=" + tag + (hash ? "&sift-hash=" + encodeURIComponent(hash) : ""));
+})();
+</script>
+</body>
+</html>
